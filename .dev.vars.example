@@ -1,0 +1,16 @@
+# 本地开发环境变量示例（复制为 .dev.vars 后生效，.dev.vars 已被 .gitignore 忽略）
+# 部署到 Cloudflare Workers 时，请直接在 Cloudflare 控制台 Settings -> Variables and Secrets 中配置同名 Secret
+
+# 网站安全入口路径（留空则直接访问 / 进入；例如填 my-panel-888 后，只能访问 /my-panel-888/ 进入，访问 / 返回 404）
+ADMIN_PATH=
+
+# 网站访问密码（留空则不启用登录拦截）
+ADMIN_PASSWORD=
+
+# 订阅链接加密主 Token（留空则使用未加密短链，设置后强制使用 /sub/<别名>/<派生Token> 与 /agg/<别名>/<派生Token>）
+SUB_TOKEN=
+
+# 可选：VPS 拉取代理地址与密钥（用于解决上游机场屏蔽 Cloudflare 机房 IP 返回 403 的问题）
+# 例：FETCH_PROXY_URL=https://relay.yourdomain.com/fetch
+FETCH_PROXY_URL=
+FETCH_PROXY_KEY=

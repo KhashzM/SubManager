@@ -1,0 +1,7 @@
+{
+  "name": "subhub-vercel-relay",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "SubHub 轻量 Vercel 拉取中转节点（解决 Cloudflare Workers 拉取机场订阅返回 403）"
+}

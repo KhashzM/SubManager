@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2314171d'/%3E%3Cpath d='M32 16L15 24.5L32 33L49 24.5L32 16Z' fill='%23ffffff'/%3E%3Cpath d='M15 32.5L32 41L49 32.5' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.92'/%3E%3Cpath d='M15 40.5L32 49L49 40.5' fill='none' stroke='%23ffffff' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round' opacity='0.65'/%3E%3C/svg%3E"
+    />
+    <title>SubHub Vercel 拉取中转节点</title>
+    <style>
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: #f4f5f7;
+        color: #111827;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 16px;
+      }
+      .wrap { width: 100%; max-width: 560px; }
+      .card {
+        background: #ffffff;
+        border: 1px solid #ebedf0;
+        border-radius: 18px;
+        padding: 24px;
+        box-shadow: 0 2px 12px rgba(16, 24, 40, 0.04);
+      }
+      .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .brand { display: flex; align-items: center; gap: 10px; }
+      .logo {
+        width: 36px; height: 36px; border-radius: 10px; background: #14171d;
+        display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      }
+      h1 { margin: 0; font-size: 17px; font-weight: 700; }
+      .sub { margin: 2px 0 0; font-size: 12.5px; color: #6b7280; }
+      .badge {
+        display: inline-flex; align-items: center; gap: 6px;
+        padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;
+        background: #f3f4f6; color: #4b5563;
+      }
+      .badge.ok { background: #ecfdf5; color: #047857; }
+      .badge.warn { background: #fffbeb; color: #b45309; }
+      .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+      .box {
+        margin-top: 18px; padding: 14px; border-radius: 14px;
+        background: #f8f9fb; border: 1px solid #e5e7eb;
+      }
+      .label { font-size: 12.5px; font-weight: 600; color: #374151; margin-bottom: 6px; display: block; }
+      .row { display: flex; gap: 8px; }
+      input, select {
+        width: 100%; border: 1px solid #e5e7eb; border-radius: 10px;
+        padding: 9px 12px; font-size: 13px; background: #fff; color: #111827; outline: none;
+      }
+      input:focus, select:focus { border-color: #14171d; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+      .btn {
+        border: 0; border-radius: 10px; padding: 9px 14px; font-size: 13px; font-weight: 500;
+        cursor: pointer; white-space: nowrap; transition: opacity .15s;
+      }
+      .btn-dark { background: #14171d; color: #fff; }
+      .btn-dark:hover { opacity: .9; }
+      .btn-dark:disabled { opacity: .5; cursor: not-allowed; }
+      .btn-light { background: #fff; color: #374151; border: 1px solid #e5e7eb; }
+      .btn-light:hover { background: #f9fafb; }
+      .stack { display: flex; flex-direction: column; gap: 10px; }
+      .result {
+        margin-top: 12px; border-radius: 12px; padding: 12px; font-size: 12px; display: none;
+      }
+      .result.show { display: block; }
+      .result.ok { background: #ecfdf5; border: 1px solid #a7f3d0; color: #065f46; }
+      .result.err { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
+      pre {
+        margin: 8px 0 0; padding: 10px; border-radius: 8px; background: #14171d; color: #e5e7eb;
+        overflow: auto; max-height: 180px; font-size: 11px; line-height: 1.5; white-space: pre-wrap; word-break: break-all;
+      }
+      .hint { margin: 14px 0 0; font-size: 11.5px; color: #9ca3af; text-align: center; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="card">
+        <div class="head">
+          <div class="brand">
+            <div class="logo">
+              <svg width="20" height="20" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+                <path d="M32 14L12 24L32 34L52 24L32 14Z" fill="#fff"/>
+                <path d="M12 34L32 44L52 34" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9"/>
+                <path d="M12 44L32 54L52 44" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity="0.6"/>
+              </svg>
+            </div>
+            <div>
+              <h1>SubHub Vercel 拉取中转</h1>
+              <p class="sub">供 Cloudflare 主面板拉取受限（403）机场订阅使用</p>
+            </div>
+          </div>
+          <span id="statusBadge" class="badge"><span class="dot"></span>检测中</span>
+        </div>
+
+        <div class="box">
+          <span class="label">给 Cloudflare 配置的代理地址（填入 Secret: FETCH_PROXY_URL）</span>
+          <div class="row">
+            <input id="endpointInput" class="mono" readonly />
+            <button id="copyBtn" type="button" class="btn btn-dark">复制</button>
+          </div>
+        </div>
+
+        <div class="box">
+          <span class="label">在线测试拉取（验证 Vercel 能否正常拿到订阅）</span>
+          <form id="testForm" class="stack">
+            <input id="keyInput" type="password" placeholder="输入你在 Vercel 配置的 RELAY_KEY" required />
+            <input id="urlInput" class="mono" type="url" placeholder="粘贴返回 403 的官方订阅链接 https://..." required />
+            <div class="row">
+              <select id="uaSelect">
+                <option value="clash-verge/v2.0.3">Clash Verge (clash-verge/v2.0.3)</option>
+                <option value="mihomo/1.19.0">Mihomo (mihomo/1.19.0)</option>
+                <option value="v2rayN/6.60">v2rayN (v2rayN/6.60)</option>
+                <option value="sing-box/1.11.0">Sing-box (sing-box/1.11.0)</option>
+                <option value="Shadowrocket/2100">Shadowrocket (Shadowrocket/2100)</option>
+              </select>
+              <button id="testBtn" type="submit" class="btn btn-dark">测试拉取</button>
+            </div>
+          </form>
+          <div id="resultBox" class="result"></div>
+        </div>
+
+        <p class="hint">
+          本服务受 Vercel 环境变量 <code>RELAY_KEY</code> 保护，未携带正确密钥的请求一律返回 403。<br />
+          在 Cloudflare Worker 的 Secrets 中设置 <code>FETCH_PROXY_URL</code> 与 <code>FETCH_PROXY_KEY</code> 即可联动。
+        </p>
+      </div>
+    </div>
+
+    <script>
+      const endpoint = window.location.origin + '/api/fetch';
+      const endpointInput = document.getElementById('endpointInput');
+      endpointInput.value = endpoint;
+
+      document.getElementById('copyBtn').addEventListener('click', async () => {
+        await navigator.clipboard.writeText(endpoint);
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = '已复制';
+        setTimeout(() => (btn.textContent = '复制'), 1500);
+      });
+
+      fetch('/api/health')
+        .then((r) => r.json())
+        .then((data) => {
+          const badge = document.getElementById('statusBadge');
+          if (data.keyConfigured) {
+            badge.className = 'badge ok';
+            badge.innerHTML = '<span class="dot"></span>运行中 · 已加密';
+          } else {
+            badge.className = 'badge warn';
+            badge.innerHTML = '<span class="dot"></span>未配置 RELAY_KEY';
+          }
+        })
+        .catch(() => {
+          const badge = document.getElementById('statusBadge');
+          badge.className = 'badge warn';
+          badge.innerHTML = '<span class="dot"></span>状态异常';
+        });
+
+      document.getElementById('testForm').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('testBtn');
+        const box = document.getElementById('resultBox');
+        const key = document.getElementById('keyInput').value.trim();
+        const url = document.getElementById('urlInput').value.trim();
+        const userAgent = document.getElementById('uaSelect').value;
+
+        btn.disabled = true;
+        btn.textContent = '测试中...';
+        box.className = 'result';
+        box.innerHTML = '';
+
+        try {
+          const res = await fetch('/api/fetch', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-Relay-Key': key,
+              'X-Target-UA': userAgent,
+            },
+            body: JSON.stringify({ url, userAgent, inspect: true }),
+          });
+
+          if (!res.ok) {
+            const text = await res.text();
+            box.className = 'result show err';
+            box.textContent = '请求失败 (HTTP ' + res.status + '): ' + text;
+            return;
+          }
+
+          const data = await res.json();
+          box.className = 'result show ' + (data.ok ? 'ok' : 'err');
+          const info =
+            '上游返回 HTTP ' +
+            data.status +
+            ' · 大小 ' +
+            (data.size / 1024).toFixed(1) +
+            ' KB' +
+            (data.userinfo ? ' · 已获取流量头' : '');
+          box.innerHTML = '<div><strong>' + info + '</strong></div>';
+          if (data.preview) {
+            const pre = document.createElement('pre');
+            pre.textContent = data.preview;
+            box.appendChild(pre);
+          }
+        } catch (err) {
+          box.className = 'result show err';
+          box.textContent = '网络错误: ' + (err && err.message ? err.message : String(err));
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '测试拉取';
+        }
+      });
+    </script>
+  </body>
+</html>
